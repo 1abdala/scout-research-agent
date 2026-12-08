@@ -36,15 +36,28 @@ def test_extract_json_none_when_missing() -> None:
 
 
 def test_citation_guard_keeps_valid_and_lists_sources() -> None:
-    text, cited, removed = finalize_citations("A [S2]. B [S1][S7].", SOURCES, ["S1"])
+    text, cited, removed = finalize_citations("A [S2]. B [S1][S7].", SOURCES, {"S1": "x"})
     assert removed == 1 and "[S7]" not in text
     assert cited == ["S2", "S1"]
     assert text.index("[S1] One") < text.index("[S2] Two")  # sources list sorted by id
 
 
-def test_citation_guard_lists_evidence_when_model_cited_nothing() -> None:
-    text, cited, _ = finalize_citations("An answer without citations.", SOURCES, ["S2"])
-    assert cited == ["S2"] and "https://two.test" in text
+def test_citation_guard_attributes_uncited_answer_by_overlap() -> None:
+    evidence = {
+        "S1": "The one-drop rule is a social classification in American history.",
+        "S2": "Mould changeovers caused most downtime on the moulding line in the quarter.",
+    }
+    answer = "Most downtime came from long mould changeovers on the moulding line."
+    text, cited, _ = finalize_citations(answer, SOURCES, evidence)
+    assert cited == ["S2"] and "https://two.test" in text and "https://one.test" not in text
+    assert "word overlap" in text
+
+
+def test_cli_compacts_source_lines() -> None:
+    from scout.cli import compact_sources
+
+    text = "Answer.\n\n**Sources**\n- [S1] A very good page — https://www.example.com/a/b?c=1"
+    assert compact_sources(text).endswith("- [S1] A very good page (www.example.com)")
 
 
 def test_tokenize_stems_and_drops_stopwords() -> None:

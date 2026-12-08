@@ -186,13 +186,31 @@ def tidy_steps(
     return [{**s, "id": start + i} for i, s in enumerate(kept[:max_steps])]  # type: ignore[misc]
 
 
+def attribute_sources(
+    answer: str, evidence: dict[str, str], min_overlap: int = 3, limit: int = 6
+) -> list[str]:
+    """Guess which evidence an uncited answer used: sources sharing the most content words
+    with the answer (at least ``min_overlap``). Falls back to the top 3 by overlap."""
+    from scout.tools.documents import tokenize
+
+    words = set(tokenize(answer))
+    scored = sorted(
+        ((len(words & set(tokenize(txt))), sid) for sid, txt in evidence.items()),
+        key=lambda x: (-x[0], int(x[1][1:])),
+    )
+    picked = [sid for n, sid in scored if n >= min_overlap][:limit]
+    return picked or [sid for _, sid in scored[:3]]
+
+
 def finalize_citations(
-    answer: str, sources: dict[str, Source], evidence_ids: list[str]
+    answer: str, sources: dict[str, Source], evidence: dict[str, str]
 ) -> tuple[str, list[str], int]:
     """Citation guard: drop citations to unknown sources and append the sources list.
 
-    Returns ``(final_text, cited_ids, n_removed)``. If the model cited nothing although it had
-    evidence, every evidence source is listed so the user can still check the answer.
+    ``evidence`` maps source id -> the evidence text the model saw. Returns
+    ``(final_text, cited_ids, n_removed)``. If the model cited nothing although it had
+    evidence, the sources that overlap most with the answer are listed (and the answer says
+    so), so the user can still check it.
     """
     removed = 0
 
@@ -205,9 +223,12 @@ def finalize_citations(
 
     text = _CITATION.sub(_keep, answer).strip()
     cited = list(dict.fromkeys(_CITATION.findall(text)))
-    if not cited and evidence_ids:
-        cited = list(dict.fromkeys(evidence_ids))
-        text += "\n\n_(The answer above is based on these sources.)_"
+    if not cited and evidence:
+        cited = attribute_sources(text, evidence)
+        text += (
+            "\n\n_(No inline citations from the model; sources below were matched to the "
+            "answer by word overlap.)_"
+        )
     if cited:
         order = sorted(cited, key=lambda s: int(s[1:]))
         lines = [f"- [{sid}] {sources[sid]['title']} — {sources[sid]['url']}" for sid in order]
@@ -646,8 +667,10 @@ class ResearchAgent:
         )
         if answer is None:  # extractive fallback: quote the evidence, cited
             answer = self._extractive_answer(state["question"], findings)
-        ids = list(dict.fromkeys(f["source_id"] for f in findings))
-        text, _, removed = finalize_citations(answer, sources, ids)
+        evidence: dict[str, str] = {}
+        for f in findings:
+            evidence[f["source_id"]] = evidence.get(f["source_id"], "") + " " + f["text"]
+        text, _, removed = finalize_citations(answer, sources, evidence)
         if removed:
             errors.append(
                 {

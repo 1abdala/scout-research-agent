@@ -85,6 +85,20 @@ def print_update(node: str, update: dict[str, Any], seen_errors: set[str]) -> No
             console.print(f"[yellow]   ↳ handled: {e['where']}: {e['message'][:140]}[/]")
 
 
+def compact_sources(text: str, max_title: int = 58) -> str:
+    """Shorter source lines for the terminal: '[S4] title (domain)'. /sources shows full URLs."""
+    import re
+    from urllib.parse import urlparse
+
+    def short(m: re.Match) -> str:
+        sid, title, url = m.group(1), m.group(2).strip(), m.group(3).strip()
+        where = url.split("#")[0] if url.startswith("kb://") else urlparse(url).netloc
+        title = title if len(title) <= max_title else title[: max_title - 1] + "…"
+        return f"- [{sid}] {title} ({where})"
+
+    return re.sub(r"^- \[(S\d+)\] (.*) — (\S+)$", short, text, flags=re.M)
+
+
 def run_turn(graph, thread: str, text: str, review: bool) -> None:
     """Stream one user turn through the graph, handling plan-review interrupts."""
     cfg = run_config(thread)
@@ -116,7 +130,7 @@ def run_turn(graph, thread: str, text: str, review: bool) -> None:
     final = graph.get_state(cfg).values["messages"][-1]
     console.print(
         Panel(
-            Markdown(str(final.content)),
+            Markdown(compact_sources(str(final.content))),
             title=f"Scout  ({time.time() - t0:.0f}s)",
             border_style="green",
         )

@@ -93,9 +93,14 @@ judgment helps.
 
 - **Retrieval:** hybrid BM25 + embeddings with re-ranking, and full-page fetching (not only
   search snippets).
+- **Citation faithfulness:** the guard checks that a cited source exists, not that it
+  supports the sentence. In the recorded demo the 1.5B model wrote "typically takes 3–4 weeks"
+  with citations, but no collected source says that. Next step: a claim-check node that
+  verifies each sentence against its cited snippets (entailment model or LLM judge) and drops
+  or flags unsupported claims; plus filtering off-topic results (e.g. "One-drop rule" for
+  "OEE drop") by relevance before they reach the responder.
 - **Evaluation:** a small benchmark of questions with expected sources, to measure routing
-  accuracy, retrieval recall and citation faithfulness (does each cited source actually
-  support its sentence, e.g. via an LLM judge).
+  accuracy, retrieval recall and citation faithfulness.
 - **Parallel research:** run independent plan steps concurrently with LangGraph's `Send` API
   (map-reduce); today steps run sequentially.
 - **Memory at scale:** summarise long threads, and store findings in a vector store, instead

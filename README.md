@@ -137,10 +137,14 @@ It runs on a **1.5B-parameter local model (qwen2.5:1.5b via Ollama) on a 2-vCPU,
 cloud VM with no GPU and no paid API**. In real time each turn takes about 1–2 minutes. A model
 this small makes visible mistakes:
 
-- In turn 1 it calls the 84% → 76% drop a change in "changeover times"; it is actually
-  *availability*, which fell mainly *because of* changeovers.
-- It rarely writes inline `[S#]` citations, so the citation guard lists the sources that
-  overlap with the answer and says so.
+- **Turn 2 contains an unsupported claim:** "typically takes 3–4 weeks" does not appear in any
+  collected source (checked against the saved findings). The citation guard only verifies that
+  cited sources *exist*, not that they *support* the sentence; see "What I'd improve" in
+  `WRITEUP.md`.
+- It cites in bulk (`[S1][S2][S3][S4][S5]`), including an irrelevant Wikipedia hit ("One-drop
+  rule", returned for the query "OEE drop").
+- In turn 3 it writes its own extra, messy source list above the clean one added by the
+  citation guard.
 
 The graph, tools, persistence and error handling are identical with a larger model
 (GPT-4o-mini, Llama-3.3-70B); only `.env` changes.

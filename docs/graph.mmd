@@ -1,0 +1,37 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intake(intake)
+	recall(recall)
+	planner(planner)
+	review_plan(review_plan)
+	researcher(researcher)
+	tools(tools<hr/><small><em>__tools = web_search, wikipedia, search_documents</em></small>)
+	record(record)
+	reflect(reflect)
+	responder(responder)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> intake;
+	intake -. &nbsp;research&nbsp; .-> planner;
+	intake -. &nbsp;memory&nbsp; .-> recall;
+	intake -. &nbsp;chat&nbsp; .-> responder;
+	planner -. &nbsp;go&nbsp; .-> researcher;
+	planner -. &nbsp;review&nbsp; .-> review_plan;
+	recall --> responder;
+	record -. &nbsp;plan_done&nbsp; .-> reflect;
+	record -. &nbsp;next_step&nbsp; .-> researcher;
+	reflect -. &nbsp;research_more&nbsp; .-> researcher;
+	reflect -. &nbsp;answer&nbsp; .-> responder;
+	researcher -. &nbsp;skip&nbsp; .-> record;
+	researcher -.-> tools;
+	review_plan -.-> planner;
+	review_plan -.-> researcher;
+	tools --> record;
+	responder --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

@@ -50,6 +50,17 @@ _MEMORY_HINT = re.compile(
     r"what sources|list (the )?sources|compare (them|those|these)|of those|of these)\b",
     re.I,
 )
+_ABOUT_ASSISTANT = re.compile(
+    r"\b(who|what) are you\b|\bwhat can you do\b|\bhow do you work\b|\bscout\b|^help\b", re.I
+)
+
+
+def is_small_talk(text: str) -> bool:
+    """Greetings, thanks, or questions about the assistant itself (the only "chat" inputs)."""
+    t = text.strip()
+    return bool((_GREETING.match(t) and len(t.split()) <= 6) or _ABOUT_ASSISTANT.search(t))
+
+
 _INTERNAL_HINT = re.compile(r"\b(our|we|internal|company|plant|line \d|factory)\b", re.I)
 _INTERNAL_WORDS = re.compile(
     r"\b(our|we|internal|company'?s?|plant|factory|line \d+|last quarter|q[1-4]( \d{4})?)\b", re.I
@@ -285,6 +296,28 @@ class ResearchAgent:
             route, question = decision.route, decision.standalone_question.strip() or user_text
         if route == "memory" and not have_memory:
             route = "research"  # nothing to remember yet
+        if have_memory and route == "research" and _MEMORY_HINT.search(user_text):
+            # Guardrail: "summarise what you found so far" is about the saved findings; new
+            # searches would only add noise (a small model re-researched it in a demo run).
+            route = "memory"
+            errors.append(
+                {
+                    "turn": turn,
+                    "where": "intake",
+                    "message": "summary of earlier findings: answered from memory",
+                }
+            )
+        if route == "chat" and not is_small_talk(user_text):
+            # Guardrail: factual questions must be researched and cited, never answered from the
+            # model's own memory (a small model routed "What does a WMS do?" to chat).
+            route = "research"
+            errors.append(
+                {
+                    "turn": turn,
+                    "where": "intake",
+                    "message": "factual question re-routed from chat to research",
+                }
+            )
         return {**reset, "route": route, "question": question, "errors": errors}
 
     # ---------------------------------------------------------------- 1b. recall (memory route)

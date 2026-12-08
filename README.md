@@ -137,15 +137,15 @@ changes.
 ## Tests
 
 ```bash
-pytest -q        # 32 tests, ~2 s, no network and no LLM needed
+pytest -q        # 35 tests, ~2 s, no network and no LLM needed
 ruff check .
 ```
 
 The graph tests use a scripted fake LLM and fake tools. They cover the full research flow,
 LLM-chosen tool calls, the self-review loop, memory follow-ups (no new tool calls), persistence
 across a "restart" (new SQLite connection and new graph object), tool-failure fallback, all
-tools failing, an unreachable LLM, invalid JSON from the LLM, empty input, the internal-data
-guardrail, and the human-in-the-loop interrupt/resume.
+tools failing, an unreachable LLM, invalid JSON from the LLM, empty input, the internal-data and
+chat-routing guardrails, and the human-in-the-loop interrupt/resume.
 
 ## Project layout
 

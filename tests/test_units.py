@@ -72,12 +72,17 @@ def test_knowledge_base_ranks_relevant_chunk_first(tmp_path: Path) -> None:
     assert all("README" not in h["title"] for h in hits)  # README is not indexed
 
 
-def test_web_results_drop_relative_links(monkeypatch) -> None:
+def test_web_search_falls_back_to_next_backend_and_drops_bad_links(monkeypatch) -> None:
+    calls: list[str] = []
+
     class FakeDDGS:
         def __init__(self, timeout: int) -> None:
             pass
 
-        def text(self, query: str, max_results: int):
+        def text(self, query: str, max_results: int, backend: str = "auto"):
+            calls.append(backend)
+            if backend == "auto":
+                raise RuntimeError("No results found.")  # first engine fails -> next one
             return [
                 {"title": "redirect", "href": "/go/v1/abc", "body": "x"},
                 {"title": "ad", "href": "https://www.bing.com/aclick?ld=xyz", "body": "x"},
@@ -88,8 +93,10 @@ def test_web_results_drop_relative_links(monkeypatch) -> None:
     import ddgs
 
     monkeypatch.setattr(ddgs, "DDGS", FakeDDGS)
+    monkeypatch.setattr(web_module.time, "sleep", lambda s: None)
     out = web_module.search_web("q", max_results=4)
     assert [r["url"] for r in out] == ["https://good.test"]
+    assert calls == ["auto", "yahoo"]
 
 
 def test_simulated_outage_raises_tool_error(settings) -> None:

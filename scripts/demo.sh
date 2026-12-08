@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 if [[ -f .venv/bin/activate ]]; then source .venv/bin/activate; fi
 unset PYTHONPATH
 THREAD="${THREAD:-demo-$(date +%H%M%S)}"
-say() { printf '\n\033[1;33m══ %s ══\033[0m\n' "$*"; sleep 1; }
+say() { printf '\n\033[1;33m══ %s ══\033[0m\n' "$*"; sleep "${DEMO_PAUSE:-1}"; }
 
 say "Turn 1: a multi-step research question (internal documents + web + Wikipedia)"
 python -m scout --thread "$THREAD" --ask \

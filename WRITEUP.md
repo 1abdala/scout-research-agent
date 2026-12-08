@@ -67,6 +67,8 @@ real run gave a confident but wrong answer. Looking at the trace showed three se
 2. The model often returned **no tool call** at all, or near-duplicate queries
    (`"... proven method fix"` and `"... proven method fix fix"`).
 3. It frequently **didn't cite**, or cited sources in bulk.
+4. In a later test run it routed a factual question ("What does a warehouse management system
+   do?") to the *chat* route, so it answered from its own memory with no tools and no sources.
 
 Prompting alone didn't fix this reliably, so I added deterministic guardrails *around* the LLM
 instead of trusting it:
@@ -78,6 +80,9 @@ instead of trusting it:
 - `researcher` falls back to the planner's suggested tool when the model returns no usable
   tool call.
 - The citation guard removes unknown citations and always appends the source list.
+- The *chat* route is only allowed for greetings and questions about the assistant
+  (`is_small_talk`). Anything else is re-routed to research, so factual answers always have
+  sources.
 
 After these changes, the same 1.5B model answered from the internal report (changeovers: 38% of
 downtime, availability 84% → 76%) and cited it. Each guardrail has a unit test. The general

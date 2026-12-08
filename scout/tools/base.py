@@ -39,7 +39,7 @@ def make_tools(settings: Settings) -> list[BaseTool]:
 
     @tool
     def web_search(query: str) -> str:
-        """Search the public web (DuckDuckGo). Use for recent news, products, companies,
+        """Search the public web. Use for recent news, products, companies,
         statistics and anything not covered by an encyclopedia or the internal documents."""
         if settings.simulate_web_failure:
             raise ToolError("web search unavailable (simulated network outage)")

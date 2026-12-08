@@ -8,6 +8,7 @@ import httpx
 
 USER_AGENT = "scout-research-agent/0.1 (LangGraph pre-task demo)"
 WIKI_API = "https://en.wikipedia.org/w/api.php"
+WEB_BACKENDS = ("auto", "yahoo", "google", "bing")
 
 
 def _is_ad(url: str) -> bool:
@@ -16,13 +17,34 @@ def _is_ad(url: str) -> bool:
 
 
 def search_web(query: str, max_results: int = 4, timeout: float = 15.0) -> list[dict]:
-    """Top web results as ``{title, url, text}``. Redirect/relative links are dropped."""
+    """Top web results as ``{title, url, text}`` via the ``ddgs`` metasearch library.
+
+    Single search engines often return nothing for requests from cloud servers (rate limits),
+    so the backends in ``WEB_BACKENDS`` are tried in order until one gives usable results.
+    Redirect/relative links and ads are dropped.
+    """
     from ddgs import DDGS
 
-    raw = DDGS(timeout=int(timeout)).text(query, max_results=max_results * 2)
-    if not raw:  # DuckDuckGo sometimes returns nothing on the first try; retry once
-        time.sleep(1.0)
-        raw = DDGS(timeout=int(timeout)).text(query, max_results=max_results * 2)
+    last_error: Exception | None = None
+    for i, backend in enumerate(WEB_BACKENDS):
+        if i:
+            time.sleep(0.5)
+        try:
+            raw = DDGS(timeout=int(timeout)).text(
+                query, max_results=max_results * 2, backend=backend
+            )
+        except Exception as exc:  # "No results found", timeouts, rate limits
+            last_error = exc
+            continue
+        out = _clean_results(raw, max_results)
+        if out:
+            return out
+    if last_error is not None:
+        raise last_error
+    return []
+
+
+def _clean_results(raw: list[dict] | None, max_results: int) -> list[dict]:
     out, seen = [], set()
     for r in raw or []:
         url = r.get("href", "")

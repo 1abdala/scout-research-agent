@@ -46,6 +46,7 @@ def test_tidy_steps_drops_near_duplicates_and_routes_internal_queries() -> None:
 def test_public_query_removes_internal_words() -> None:
     assert public_query("fix OEE drop on our Line 3 last quarter") == "fix OEE drop"
     assert public_query("our Line 3") == ""
+    assert public_query("OEE drop on our Line 3, biggest cause") == "OEE drop biggest cause"
 
 
 def test_tidy_steps_ignores_steps_already_in_the_plan() -> None:

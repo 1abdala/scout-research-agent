@@ -146,7 +146,10 @@ def public_query(query: str) -> str:
     "fix OEE drop on our Line 3 last quarter" -> "fix OEE drop".
     """
     q = " ".join(_INTERNAL_WORDS.sub(" ", query).split())
-    q = re.sub(r"(\s+\b(on|in|at|of|for|to|the|a|an|and|with)\b)+$", "", q, flags=re.I).strip()
+    q = re.sub(r"\s+([,;:])", r"\1", q)  # "drop on , cause" -> "drop on, cause"
+    q = re.sub(r"\b(on|in|at|of|for|to|the|a|an|and|with)\b\s*[,;:]", "", q, flags=re.I)
+    q = re.sub(r"(\s+\b(on|in|at|of|for|to|the|a|an|and|with)\b)+$", "", q, flags=re.I)
+    q = " ".join(q.strip(" ,;:").split())
     return q if len(q.split()) >= 2 else ""
 
 
@@ -651,6 +654,15 @@ class ResearchAgent:
             )
             return {"messages": [AIMessage(text)], "errors": errors}
 
+        if self._is_internal(state):
+            # internal questions: our own documents first, so the model anchors on them
+            sources_ = state.get("sources", {})
+            findings = sorted(
+                findings,
+                key=lambda f: (
+                    not sources_.get(f["source_id"], {}).get("url", "").startswith("kb://")
+                ),
+            )
         evidence = self._evidence(state, findings, 450)
         answer = ask_text(
             self.llm,
@@ -685,6 +697,14 @@ class ResearchAgent:
         return {"messages": [AIMessage(text)], "errors": errors}
 
     # ---------------------------------------------------------------- shared helpers
+    @staticmethod
+    def _is_internal(state: ResearchState) -> bool:
+        """Is the current question about the company's own data (judged on the user's words)?"""
+        msgs = state.get("messages", [])
+        human = [m for m in msgs if isinstance(m, HumanMessage)]
+        text = _text(human[-1]) if human else state.get("question", "")
+        return bool(_INTERNAL_HINT.search(text) or _INTERNAL_HINT.search(state.get("question", "")))
+
     @staticmethod
     def _evidence(
         state: ResearchState, findings: list[Finding], chars: int, limit: int = 10

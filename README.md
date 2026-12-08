@@ -148,7 +148,7 @@ The graph, tools, persistence and error handling are identical with a larger mod
 ## Tests
 
 ```bash
-pytest -q        # 37 tests, ~2 s, no network and no LLM needed
+pytest -q        # 38 tests, ~2 s, no network and no LLM needed
 ruff check .
 ```
 

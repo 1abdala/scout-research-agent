@@ -309,7 +309,7 @@ class ResearchAgent:
             if (
                 route == "research"
                 and prev
-                and len(user_text.split()) < 10
+                and len(user_text.split()) <= 15
                 and re.search(r"\b(it|its|they|them|those|these|that|this)\b", user_text, re.I)
             ):
                 question = f"{user_text} (context: {prev})"

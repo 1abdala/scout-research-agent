@@ -128,16 +128,27 @@ state is persisted):
 4. Web search forced down (`SCOUT_SIMULATE_WEB_FAILURE=1`): the agent reports the failure,
    switches to Wikipedia and still answers with sources.
 
-The recorded demo (`docs/demo.mp4`) runs on a **1.5B-parameter local model (qwen2.5:1.5b via
-Ollama) on a 2-vCPU, 4 GB RAM cloud VM with no GPU and no paid API**, so it is slow (~1–2
-minutes per turn) and the writing is simpler than with a large model. The graph, tools,
-persistence and error handling are identical with GPT-4o-mini or Llama-3.3-70B; only `.env`
-changes.
+**Video:** [`docs/demo.mp4`](docs/demo.mp4) (≈2 min). It is a real recording of
+`scripts/demo.sh` (`docs/demo.cast` is the raw asciinema file). The time spent waiting for the
+model is shortened, and each answer is held on screen so it can be read
+(`scripts/pace_cast.py` changes only timing, never output).
+
+It runs on a **1.5B-parameter local model (qwen2.5:1.5b via Ollama) on a 2-vCPU, 4 GB RAM
+cloud VM with no GPU and no paid API**. In real time each turn takes about 1–2 minutes. A model
+this small makes visible mistakes:
+
+- In turn 1 it calls the 84% → 76% drop a change in "changeover times"; it is actually
+  *availability*, which fell mainly *because of* changeovers.
+- It rarely writes inline `[S#]` citations, so the citation guard lists the sources that
+  overlap with the answer and says so.
+
+The graph, tools, persistence and error handling are identical with a larger model
+(GPT-4o-mini, Llama-3.3-70B); only `.env` changes.
 
 ## Tests
 
 ```bash
-pytest -q        # 35 tests, ~2 s, no network and no LLM needed
+pytest -q        # 37 tests, ~2 s, no network and no LLM needed
 ruff check .
 ```
 

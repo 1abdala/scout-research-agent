@@ -22,7 +22,7 @@ could fix it?"*
 | State persistence | `SqliteSaver` checkpointer, one `thread_id` per conversation; quit, restart, `--thread <id>`, continue |
 | Sources | Numbered, thread-wide source registry (`[S1]`, `[S2]`…); a **citation guard** removes citations to sources that don't exist and appends the source list |
 | Error handling | Failing tool → automatic retry with a fallback tool; LLM down or bad JSON → rule-based fallback per node; empty input; no evidence → honest "I won't guess"; recursion limit |
-| Extras | Human-in-the-loop plan review (`interrupt`/`Command(resume=...)`), self-review loop, runs fully local (Ollama) or with any OpenAI-compatible API, works with **no LLM at all** |
+| Extras | Human-in-the-loop plan review (`interrupt`/`Command(resume=...)`), self-review loop, Supports local LLM inference through Ollama, or remote inference through, works with **no LLM at all** |
 
 ## Architecture
 
@@ -70,7 +70,8 @@ flowchart TD
 Requires Python 3.11+.
 
 ```bash
-git clone <this repo> && cd <repo>
+git clone https://github.com/1abdala/scout-research-agent.git
+cd scout-research-agent
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt && pip install -e .
 cp .env.example .env                                   # then pick an LLM (below)
